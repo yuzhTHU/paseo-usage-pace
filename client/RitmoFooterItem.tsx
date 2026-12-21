@@ -23,8 +23,8 @@ import {
 // Misure dalla scala 4/8/12/16: margini 16, gap 12, barra 8, tocco alto almeno 44.
 // Non usa SidebarRow: il suo slot "trailing" non si allarga, quindi la barra restava corta
 // e il testo usciva dal bordo destro (screenshot dell'utente del 15 novembre 2026).
-const ICON_SIZE = 20; // stessa misura delle icone delle altre righe della sidebar
-const TAP_TARGET = 44;
+const ICON_SIZE = 14;
+const BAR_HEIGHT = 4;
 
 const SHORT_WINDOW_SEC = 24 * 60 * 60;
 
@@ -40,7 +40,7 @@ function formatResetClock(resetsAt: string, durationSec: number | null, locale: 
   return `${day} ${time}`;
 }
 
-function RitmoFooterItem({ theme, openScreen }: PluginSidebarItemProps) {
+function RitmoFooterItem({ theme, layout, openScreen }: PluginSidebarItemProps) {
   const { t, locale } = useTranslation(messages);
   const usage = useRitmoUsage();
   const { config } = useRitmoConfig();
@@ -70,76 +70,103 @@ function RitmoFooterItem({ theme, openScreen }: PluginSidebarItemProps) {
     } else detail = formatRemaining(win.resetsAt, now);
   }
 
+  const labelFontSize = theme.fontSize?.sm ?? 12;
+  const detailFontSize = Math.max(11, labelFontSize - 1);
+
   return (
-    <View
-      style={{
-        flexDirection: "row",
-        alignItems: "center",
-        alignSelf: "stretch",
-        paddingHorizontal: 16,
-        gap: 12,
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={t("footer.label", {
+        provider: providerName,
+        remaining:
+          remainingPct === null
+            ? t("common.noData")
+            : t("common.remaining", { percent: remainingPct }),
+      })}
+      onPress={() => {
+        openScreen({ screenId: "ritmo" });
+        // Il refresh parte senza await: non ritarda la schermata.
+        refresh();
       }}
+      style={({ pressed }) => ({
+        alignSelf: "stretch",
+        marginHorizontal: 8,
+        marginBottom: 4,
+        paddingHorizontal: 8,
+        paddingVertical: layout.compact ? 10 : 6,
+        borderRadius: 8,
+        gap: 6,
+        backgroundColor: pressed ? theme.colors.surface2 : "transparent",
+      })}
     >
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={t("footer.label", {
-          provider: providerName,
-          remaining: remainingPct === null ? t("common.noData") : t("common.remaining", { percent: remainingPct }),
-        })}
-        onPress={() => {
-          openScreen({ screenId: "ritmo" });
-          // Il refresh parte senza await: non ritarda la schermata.
-          refresh();
-        }}
+      <View
         style={{
-          flex: 1,
           flexDirection: "row",
           alignItems: "center",
-          minHeight: TAP_TARGET,
-          gap: 12,
+          justifyContent: "space-between",
+          gap: 8,
         }}
       >
-        {choice?.provider.iconSvg ? (
-          <Icon
-            icon={{ svg: choice.provider.iconSvg }}
-            size={ICON_SIZE}
-            color={theme.colors.foregroundMuted}
-          />
-        ) : (
-          <Icon name="Gauge" size={ICON_SIZE} color={theme.colors.foregroundMuted} />
-        )}
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+          {choice?.provider.iconSvg ? (
+            <Icon
+              icon={{ svg: choice.provider.iconSvg }}
+              size={ICON_SIZE}
+              color={theme.colors.foregroundMuted}
+            />
+          ) : (
+            <Icon name="Gauge" size={ICON_SIZE} color={theme.colors.foregroundMuted} />
+          )}
+          <Text
+            numberOfLines={1}
+            style={{
+              fontSize: labelFontSize,
+              lineHeight: 16,
+              fontWeight: "500",
+              fontVariant: ["tabular-nums"],
+              color: theme.colors.foreground,
+            }}
+          >
+            {remainingLabel}
+          </Text>
+        </View>
+        {detail ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={showClock ? t("footer.showRemaining") : t("footer.showClock")}
+            hitSlop={6}
+            onPress={(event) => {
+              event.stopPropagation?.();
+              setShowClock((value) => !value);
+              refresh();
+            }}
+            style={({ pressed }) => ({
+              opacity: pressed ? 0.6 : 1,
+            })}
+          >
+            <Text
+              numberOfLines={1}
+              style={{
+                fontSize: detailFontSize,
+                lineHeight: 16,
+                fontVariant: ["tabular-nums"],
+                color: theme.colors.foregroundMuted,
+              }}
+            >
+              {detail}
+            </Text>
+          </Pressable>
+        ) : null}
+      </View>
+      <View style={{ flexDirection: "row" }}>
         <PaceBar
           usedPct={used ?? 0}
           elapsedPct={pace?.elapsedPct ?? null}
           theme={theme}
+          height={BAR_HEIGHT}
         />
-      </Pressable>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={showClock ? t("footer.showRemaining") : t("footer.showClock")}
-        onPress={() => {
-          setShowClock((value) => !value);
-          refresh();
-        }}
-        style={{ minHeight: TAP_TARGET, justifyContent: "center" }}
-      >
-        <Text
-          numberOfLines={1}
-          style={{
-            textAlign: "right",
-            fontSize: 16,
-            lineHeight: 24,
-            fontVariant: ["tabular-nums"],
-            color: theme.colors.foreground,
-          }}
-        >
-          {remainingLabel}
-          {detail ? (
-            <Text style={{ color: theme.colors.foregroundMuted }}>{` ${detail}`}</Text>
-          ) : null}
-        </Text>
-      </Pressable>
-    </View>
+      </View>
+    </Pressable>
   );
 }
 

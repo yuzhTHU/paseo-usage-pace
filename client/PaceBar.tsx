@@ -14,8 +14,26 @@ import { paceColor } from "../shared/pace";
 //   stesso colore ma attenuato.
 type Theme = PluginScreenProps["theme"];
 
-const MARKER_WIDTH = 3;
-const MARKER_OVERSHOOT = 4;
+const MARKER_WIDTH = 1.5;
+
+/**
+ * Attenua leggermente la saturazione dei colori HSL del ritmo per integrarsi con la palette
+ * sobria della sidebar di Paseo, mantenendo la transizione continua verde -> ambra -> rosso.
+ */
+function softenPaceColor(color: string): string {
+  const match = /^hsl\(\s*(\d+(?:\.\d+)?)\s*,\s*(\d+(?:\.\d+)?)%\s*,\s*(\d+(?:\.\d+)?)%\s*\)$/.exec(
+    color,
+  );
+  if (!match) return color;
+  const rawHue = Number(match[1]);
+  const rawSat = Number(match[2]);
+  const rawLight = Number(match[3]);
+  // Sposta leggermente il verde puro (142) verso uno smeraldo piu' raffinato (152).
+  const hue = rawHue >= 135 ? Math.round(rawHue + 10) : Math.round(rawHue);
+  const sat = Math.round(rawSat * 0.72);
+  const light = Math.round(Math.min(54, Math.max(44, rawLight)));
+  return `hsl(${hue}, ${sat}%, ${light}%)`;
+}
 
 interface PaceBarProps {
   /** Percentuale consumata, da 0 a 100. */
@@ -26,19 +44,21 @@ interface PaceBarProps {
   height?: number;
 }
 
-function PaceBar({ usedPct, elapsedPct, theme, height = 8 }: PaceBarProps) {
+function PaceBar({ usedPct, elapsedPct, theme, height = 6 }: PaceBarProps) {
   const remaining = 100 - Math.min(100, Math.max(0, usedPct));
   const hasPace = elapsedPct !== null;
   const paceRemaining = hasPace ? 100 - (elapsedPct as number) : 0;
+  const clampedMarker = Math.min(99, Math.max(1, paceRemaining));
   const deficit = hasPace && remaining < paceRemaining;
   const solidEnd = remaining;
+  const markerOvershoot = height <= 5 ? 1 : 1.5;
   // Senza orario di rinnovo non c'e' un ritmo: resta il verde.
   const color = hasPace
-    ? paceColor(100 - remaining - (elapsedPct as number))
+    ? softenPaceColor(paceColor(100 - remaining - (elapsedPct as number)))
     : theme.colors.statusSuccess;
 
   return (
-    <View style={{ flex: 1, height }}>
+    <View style={{ flex: 1, height, justifyContent: "center" }}>
       <View
         style={{
           position: "absolute",
@@ -60,7 +80,7 @@ function PaceBar({ usedPct, elapsedPct, theme, height = 8 }: PaceBarProps) {
               left: `${remaining}%`,
               width: `${paceRemaining - remaining}%`,
               backgroundColor: color,
-              opacity: 0.35,
+              opacity: 0.25,
             }}
           />
         ) : null}
@@ -71,6 +91,7 @@ function PaceBar({ usedPct, elapsedPct, theme, height = 8 }: PaceBarProps) {
             bottom: 0,
             left: 0,
             width: `${solidEnd}%`,
+            borderRadius: height / 2,
             backgroundColor: color,
           }}
         />
@@ -79,13 +100,14 @@ function PaceBar({ usedPct, elapsedPct, theme, height = 8 }: PaceBarProps) {
         <View
           style={{
             position: "absolute",
-            top: -MARKER_OVERSHOOT,
-            height: height + MARKER_OVERSHOOT * 2,
+            top: -markerOvershoot,
+            height: height + markerOvershoot * 2,
             width: MARKER_WIDTH,
-            left: `${paceRemaining}%`,
+            left: `${clampedMarker}%`,
             marginLeft: -MARKER_WIDTH / 2,
             borderRadius: MARKER_WIDTH / 2,
             backgroundColor: theme.colors.foreground,
+            opacity: 0.45,
           }}
         />
       ) : null}

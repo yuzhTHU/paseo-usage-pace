@@ -20,4 +20,5 @@ export default function contribute(client: PluginClientContext) {
       openScreen({ screenId: "ritmo" });
     },
   });
+  return () => {};
 }

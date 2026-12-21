@@ -11,7 +11,7 @@ import type {
 } from "../shared/contract";
 import { formatRemaining, paceColor, paceFor } from "../shared/pace";
 import { messages } from "./i18n";
-import { PaceBar } from "./PaceBar";
+import { PaceBar, softenPaceColor } from "./PaceBar";
 import {
   pickFooterWindow,
   useNow,
@@ -30,8 +30,6 @@ import {
 // Tutto il testo viene dalle traduzioni (client/i18n.ts). Il server manda solo codici.
 type Props = Pick<PluginScreenProps, "theme" | "layout">;
 type Theme = PluginScreenProps["theme"];
-
-const TAP_TARGET = 44;
 
 const ERROR_KEY = {
   not_installed: "error.not_installed",
@@ -83,18 +81,18 @@ function PinButton({
       accessibilityLabel={label}
       onPress={onPress}
       hitSlop={8}
-      style={{
-        width: TAP_TARGET,
-        height: TAP_TARGET,
-        marginVertical: -12,
-        marginRight: -12,
+      style={({ pressed }) => ({
+        width: 28,
+        height: 28,
+        borderRadius: 6,
         alignItems: "center",
         justifyContent: "center",
-      }}
+        backgroundColor: pinned || pressed ? theme.colors.surface2 : "transparent",
+      })}
     >
       <Icon
         name="Pin"
-        size={20}
+        size={14}
         color={pinned ? theme.colors.foreground : theme.colors.foregroundMuted}
       />
     </Pressable>
@@ -107,12 +105,14 @@ function WindowBlock({
   theme,
   pinned,
   onPin,
+  showDivider,
 }: {
   win: UsageWindow;
   now: number;
   theme: Theme;
   pinned: boolean;
   onPin: () => void;
+  showDivider: boolean;
 }) {
   const { t, locale } = useTranslation(messages);
   const used = win.usedPct === null ? null : Math.max(0, win.usedPct);
@@ -135,18 +135,28 @@ function WindowBlock({
             elapsed: Math.round(pace.elapsedPct),
           })
       : null;
+  const paceTone = pace && pace.diffPct !== null ? softenPaceColor(paceColor(pace.diffPct)) : null;
 
   return (
-    <View style={{ gap: 8 }}>
-      <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
+    <View
+      style={{
+        paddingHorizontal: 16,
+        paddingVertical: 14,
+        gap: 8,
+        ...(showDivider
+          ? { borderTopWidth: 1, borderTopColor: theme.colors.border }
+          : null),
+      }}
+    >
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
         <Text
           numberOfLines={1}
           style={{
             flex: 1,
             color: theme.colors.foreground,
-            fontSize: 16,
-            lineHeight: 24,
-            fontWeight: "600",
+            fontSize: theme.fontSize?.base ?? 14,
+            lineHeight: 20,
+            fontWeight: "500",
           }}
         >
           {win.label}
@@ -154,8 +164,9 @@ function WindowBlock({
         <Text
           style={{
             color: theme.colors.foreground,
-            fontSize: 16,
-            lineHeight: 24,
+            fontSize: 13,
+            lineHeight: 20,
+            fontWeight: "600",
             fontVariant: ["tabular-nums"],
           }}
         >
@@ -179,23 +190,45 @@ function WindowBlock({
           usedPct={used ?? 0}
           elapsedPct={pace?.elapsedPct ?? null}
           theme={theme}
+          height={6}
         />
       </View>
-      <Text style={{ color: theme.colors.foregroundMuted, fontSize: 13, lineHeight: 20 }}>
-        {resetLine}
-      </Text>
-      {paceText ? (
-        <Text
-          style={{
-            color: paceColor(pace?.diffPct ?? 0),
-            fontSize: 14,
-            lineHeight: 20,
-            fontWeight: "600",
-          }}
-        >
-          {paceText}
+      <View
+        style={{
+          flexDirection: "row",
+          flexWrap: "wrap",
+          alignItems: "center",
+          justifyContent: "space-between",
+          gap: 8,
+        }}
+      >
+        <Text style={{ color: theme.colors.foregroundMuted, fontSize: 12, lineHeight: 16 }}>
+          {resetLine}
         </Text>
-      ) : null}
+        {paceText && paceTone ? (
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+            <View
+              style={{
+                width: 6,
+                height: 6,
+                borderRadius: 3,
+                backgroundColor: paceTone,
+              }}
+            />
+            <Text
+              style={{
+                color: paceTone,
+                fontSize: 12,
+                lineHeight: 16,
+                fontWeight: "500",
+                fontVariant: ["tabular-nums"],
+              }}
+            >
+              {paceText}
+            </Text>
+          </View>
+        ) : null}
+      </View>
     </View>
   );
 }
@@ -219,20 +252,38 @@ function ProviderCard({
 }) {
   const { t } = useTranslation(messages);
   return (
-    <View style={{ backgroundColor: theme.colors.surface1, borderRadius: 16, padding: 16, gap: 24 }}>
-      <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
+    <View
+      style={{
+        backgroundColor: theme.colors.surface1,
+        borderRadius: 12,
+        borderWidth: 1,
+        borderColor: theme.colors.border,
+        overflow: "hidden",
+      }}
+    >
+      <View
+        style={{
+          flexDirection: "row",
+          alignItems: "center",
+          gap: 8,
+          paddingHorizontal: 16,
+          paddingVertical: 11,
+          borderBottomWidth: 1,
+          borderBottomColor: theme.colors.border,
+        }}
+      >
         {provider.iconSvg ? (
-          <Icon icon={{ svg: provider.iconSvg }} size={24} color={theme.colors.foreground} />
+          <Icon icon={{ svg: provider.iconSvg }} size={18} color={theme.colors.foreground} />
         ) : (
-          <Icon name="Gauge" size={24} color={theme.colors.foreground} />
+          <Icon name="Gauge" size={18} color={theme.colors.foreground} />
         )}
         <Text
           numberOfLines={1}
           style={{
             flexShrink: 1,
             color: theme.colors.foreground,
-            fontSize: 20,
-            lineHeight: 24,
+            fontSize: 15,
+            lineHeight: 20,
             fontWeight: "600",
           }}
         >
@@ -241,51 +292,68 @@ function ProviderCard({
         {provider.plan ? (
           <View
             style={{
-              paddingHorizontal: 8,
-              paddingVertical: 4,
-              borderRadius: 12,
+              paddingHorizontal: 6,
+              paddingVertical: 2,
+              borderRadius: 6,
               backgroundColor: theme.colors.surface2,
             }}
           >
-            <Text style={{ color: theme.colors.foregroundMuted, fontSize: 13, lineHeight: 16 }}>
+            <Text
+              style={{
+                color: theme.colors.foregroundMuted,
+                fontSize: 11,
+                lineHeight: 14,
+                fontWeight: "500",
+              }}
+            >
               {provider.plan}
             </Text>
           </View>
         ) : null}
-        {/* Area di tocco 44x44; il margine negativo la riporta dentro il padding 16 della scheda. */}
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={t("actions.refresh")}
           accessibilityState={{ disabled: refreshing }}
           disabled={refreshing}
           onPress={onRefresh}
-          style={{
+          hitSlop={8}
+          style={({ pressed }) => ({
             marginLeft: "auto",
-            marginRight: -12,
-            marginVertical: -12,
-            width: 44,
-            height: 44,
+            width: 28,
+            height: 28,
+            borderRadius: 6,
             alignItems: "center",
             justifyContent: "center",
+            backgroundColor: pressed ? theme.colors.surface2 : "transparent",
             opacity: refreshing ? 0.4 : 1,
-          }}
+          })}
         >
-          <Icon name="RefreshCw" size={20} color={theme.colors.foregroundMuted} />
+          <Icon name="RefreshCw" size={14} color={theme.colors.foregroundMuted} />
         </Pressable>
       </View>
       {provider.problem ? (
-        <Text style={{ color: theme.colors.statusWarning, fontSize: 13, lineHeight: 20 }}>
-          {provider.showingLastReading
-            ? `${t(PROBLEM_KEY[provider.problem])} ${t("problem.lastReading")}`
-            : t(PROBLEM_KEY[provider.problem])}
-        </Text>
+        <View
+          style={{
+            paddingHorizontal: 16,
+            paddingTop: 12,
+            paddingBottom: provider.windows.length === 0 ? 12 : 0,
+          }}
+        >
+          <Text style={{ color: theme.colors.statusWarning, fontSize: 12, lineHeight: 18 }}>
+            {provider.showingLastReading
+              ? `${t(PROBLEM_KEY[provider.problem])} ${t("problem.lastReading")}`
+              : t(PROBLEM_KEY[provider.problem])}
+          </Text>
+        </View>
       ) : null}
       {provider.windows.length === 0 ? (
-        <Text style={{ color: theme.colors.foregroundMuted, fontSize: 14, lineHeight: 20 }}>
-          {t("card.noWindows")}
-        </Text>
+        <View style={{ paddingHorizontal: 16, paddingVertical: 14 }}>
+          <Text style={{ color: theme.colors.foregroundMuted, fontSize: 13, lineHeight: 18 }}>
+            {t("card.noWindows")}
+          </Text>
+        </View>
       ) : (
-        provider.windows.map((win) => (
+        provider.windows.map((win, index) => (
           <WindowBlock
             key={win.id}
             win={win}
@@ -293,6 +361,7 @@ function ProviderCard({
             theme={theme}
             pinned={pinnedWindowId === win.id}
             onPin={() => onPin(win.id)}
+            showDivider={index > 0}
           />
         ))
       )}
@@ -302,11 +371,20 @@ function ProviderCard({
 
 function Notice({ title, text, theme, action }: { title: string; text: string; theme: Theme; action?: ReactNode }) {
   return (
-    <View style={{ backgroundColor: theme.colors.surface1, borderRadius: 16, padding: 16, gap: 16 }}>
-      <Text style={{ color: theme.colors.foreground, fontSize: 16, lineHeight: 24, fontWeight: "600" }}>
+    <View
+      style={{
+        backgroundColor: theme.colors.surface1,
+        borderRadius: 12,
+        borderWidth: 1,
+        borderColor: theme.colors.border,
+        padding: 16,
+        gap: 10,
+      }}
+    >
+      <Text style={{ color: theme.colors.foreground, fontSize: 15, lineHeight: 20, fontWeight: "600" }}>
         {title}
       </Text>
-      <Text style={{ color: theme.colors.foregroundMuted, fontSize: 14, lineHeight: 20 }}>{text}</Text>
+      <Text style={{ color: theme.colors.foregroundMuted, fontSize: 13, lineHeight: 18 }}>{text}</Text>
       {action}
     </View>
   );
@@ -339,16 +417,17 @@ export function RitmoView({ theme, layout, embedded = false }: Props & { embedde
       accessibilityRole="button"
       accessibilityLabel={t("common.retryLabel")}
       onPress={refresh}
-      style={{
+      style={({ pressed }) => ({
         alignSelf: "flex-start",
-        minHeight: 40,
+        minHeight: 34,
         justifyContent: "center",
-        paddingHorizontal: 16,
-        borderRadius: 12,
+        paddingHorizontal: 14,
+        borderRadius: 8,
         backgroundColor: theme.colors.surface2,
-      }}
+        opacity: pressed ? 0.75 : 1,
+      })}
     >
-      <Text style={{ color: theme.colors.foreground, fontSize: 14, lineHeight: 20, fontWeight: "600" }}>
+      <Text style={{ color: theme.colors.foreground, fontSize: 13, lineHeight: 18, fontWeight: "500" }}>
         {t("common.retry")}
       </Text>
     </Pressable>
@@ -371,37 +450,37 @@ export function RitmoView({ theme, layout, embedded = false }: Props & { embedde
           />
         ))}
         {data?.stale && data.error ? (
-          <Text style={{ color: theme.colors.statusWarning, fontSize: 13, lineHeight: 20 }}>
+          <Text style={{ color: theme.colors.statusWarning, fontSize: 12, lineHeight: 18 }}>
             {t(ERROR_KEY[data.error.code])}
           </Text>
         ) : null}
         {saveError ? (
-          <Text style={{ color: theme.colors.statusDanger, fontSize: 13, lineHeight: 20 }}>
+          <Text style={{ color: theme.colors.statusDanger, fontSize: 12, lineHeight: 18 }}>
             {t(SAVE_ERROR_KEY[saveError])}
           </Text>
         ) : null}
-        <View style={{ gap: 12 }}>
-          {/* Icone in una colonna di 16 allineata alla prima riga del testo (lineHeight 20). */}
+        <View style={{ paddingHorizontal: 4, gap: 8 }}>
           <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 8 }}>
-            <View style={{ width: 16, height: 20, alignItems: "center", justifyContent: "center" }}>
+            <View style={{ width: 14, height: 18, alignItems: "center", justifyContent: "center" }}>
               <View
                 style={{
-                  width: 3,
-                  height: 16,
-                  borderRadius: 2,
+                  width: 2,
+                  height: 10,
+                  borderRadius: 1,
                   backgroundColor: theme.colors.foreground,
+                  opacity: 0.45,
                 }}
               />
             </View>
-            <Text style={{ flex: 1, color: theme.colors.foregroundMuted, fontSize: 13, lineHeight: 20 }}>
+            <Text style={{ flex: 1, color: theme.colors.foregroundMuted, fontSize: 12, lineHeight: 18 }}>
               {t("explain.bar")}
             </Text>
           </View>
           <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 8 }}>
-            <View style={{ width: 16, height: 20, alignItems: "center", justifyContent: "center" }}>
-              <Icon name="Pin" size={16} color={theme.colors.foregroundMuted} />
+            <View style={{ width: 14, height: 18, alignItems: "center", justifyContent: "center" }}>
+              <Icon name="Pin" size={13} color={theme.colors.foregroundMuted} />
             </View>
-            <Text style={{ flex: 1, color: theme.colors.foregroundMuted, fontSize: 13, lineHeight: 20 }}>
+            <Text style={{ flex: 1, color: theme.colors.foregroundMuted, fontSize: 12, lineHeight: 18 }}>
               {choice
                 ? t("explain.pinNow", {
                     provider: choice.provider.name,
@@ -410,10 +489,18 @@ export function RitmoView({ theme, layout, embedded = false }: Props & { embedde
                 : t("explain.pin")}
             </Text>
           </View>
+          <Text
+            style={{
+              color: theme.colors.foregroundMuted,
+              fontSize: 12,
+              lineHeight: 18,
+              opacity: 0.75,
+              paddingTop: 2,
+            }}
+          >
+            {updatedText}
+          </Text>
         </View>
-        <Text style={{ color: theme.colors.foregroundMuted, fontSize: 13, lineHeight: 20 }}>
-          {updatedText}
-        </Text>
       </>
     );
   } else if (usage.isPending) {
@@ -432,14 +519,14 @@ export function RitmoView({ theme, layout, embedded = false }: Props & { embedde
   }
 
   // Dentro il popover della pillola Paseo gestisce scorrimento e margini: niente ScrollView.
-  if (embedded) return <View style={{ gap: 24 }}>{body}</View>;
+  if (embedded) return <View style={{ gap: 16 }}>{body}</View>;
 
   return (
     <ScrollView
       style={{ flex: 1, backgroundColor: theme.colors.surface0 }}
-      contentContainerStyle={{ padding: pad, gap: 24 }}
+      contentContainerStyle={{ padding: pad, alignItems: "center" }}
     >
-      {body}
+      <View style={{ width: "100%", maxWidth: 760, gap: 16 }}>{body}</View>
     </ScrollView>
   );
 }

@@ -18,9 +18,9 @@ const MARKER_WIDTH = 1.5;
 
 /**
  * Attenua leggermente la saturazione dei colori HSL del ritmo per integrarsi con la palette
- * sobria della sidebar di Paseo, mantenendo la transizione continua verde -> ambra -> rosso.
+ * sobria di Paseo, mantenendo la transizione continua verde -> ambra -> rosso.
  */
-function softenPaceColor(color: string): string {
+export function softenPaceColor(color: string): string {
   const match = /^hsl\(\s*(\d+(?:\.\d+)?)\s*,\s*(\d+(?:\.\d+)?)%\s*,\s*(\d+(?:\.\d+)?)%\s*\)$/.exec(
     color,
   );
@@ -30,8 +30,9 @@ function softenPaceColor(color: string): string {
   const rawLight = Number(match[3]);
   // Sposta leggermente il verde puro (142) verso uno smeraldo piu' raffinato (152).
   const hue = rawHue >= 135 ? Math.round(rawHue + 10) : Math.round(rawHue);
-  const sat = Math.round(rawSat * 0.72);
-  const light = Math.round(Math.min(54, Math.max(44, rawLight)));
+  const satScale = rawHue >= 80 ? 0.64 : 0.74;
+  const sat = Math.round(rawSat * satScale);
+  const light = Math.round(Math.min(50, Math.max(42, rawLight)));
   return `hsl(${hue}, ${sat}%, ${light}%)`;
 }
 

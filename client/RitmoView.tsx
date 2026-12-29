@@ -237,6 +237,16 @@ function WindowBlock({
   );
 }
 
+function ReadingAge({ readingAt }: { readingAt: string }) {
+  const now = useNow(1_000);
+  const seconds = Math.floor((now - Date.parse(readingAt)) / 1_000);
+  if (!Number.isFinite(seconds) || seconds < -1) return <>&mdash;</>;
+  if (seconds < 60) return <>{Math.max(0, seconds)}s ago</>;
+  if (seconds < 3600) return <>{Math.floor(seconds / 60)}min ago</>;
+  if (seconds < 86400) return <>{Math.floor(seconds / 3600)}h ago</>;
+  return <>{Math.floor(seconds / 86400)}day ago</>;
+}
+
 function ProviderCard({
   provider,
   now,
@@ -314,6 +324,12 @@ function ProviderCard({
             </Text>
           </View>
         ) : null}
+        <Text
+          numberOfLines={1}
+          style={{ marginLeft: "auto", color: theme.colors.foregroundMuted, fontSize: 12 }}
+        >
+          {provider.readingAt ? <ReadingAge readingAt={provider.readingAt} /> : "\u2014"}
+        </Text>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={t("actions.refresh")}
@@ -322,7 +338,6 @@ function ProviderCard({
           onPress={onRefresh}
           hitSlop={8}
           style={({ pressed }) => ({
-            marginLeft: "auto",
             width: 28,
             height: 28,
             borderRadius: 6,
@@ -409,16 +424,6 @@ export function RitmoView({ theme, layout, embedded = false }: Props & { embedde
   const providers = data?.providers ?? [];
   const choice = pickFooterWindow(providers, config);
 
-  const minutesAgo = usage.dataUpdatedAt
-    ? Math.max(0, Math.floor((now - usage.dataUpdatedAt) / 60_000))
-    : null;
-  const updatedText =
-    minutesAgo === null
-      ? t("common.updating")
-      : minutesAgo === 0
-        ? t("common.updatedJustNow")
-        : t("common.updatedMinutesAgo", { minutes: minutesAgo });
-
   const retryButton = (
     <Pressable
       accessibilityRole="button"
@@ -496,17 +501,6 @@ export function RitmoView({ theme, layout, embedded = false }: Props & { embedde
                 : t("explain.pin")}
             </Text>
           </View>
-          <Text
-            style={{
-              color: theme.colors.foregroundMuted,
-              fontSize: 12,
-              lineHeight: 18,
-              opacity: 0.75,
-              paddingTop: 2,
-            }}
-          >
-            {updatedText}
-          </Text>
         </View>
       </>
     );

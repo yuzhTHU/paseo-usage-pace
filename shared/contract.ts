@@ -38,6 +38,7 @@ export type ProviderProblem = z.infer<typeof ProviderProblemSchema>;
 export const ProviderUsageSchema = z.object({
   id: z.string(),
   name: z.string(),
+  readingAt: z.string().nullish(),
   iconSvg: z.string().nullable(),
   plan: z.string().nullable(),
   problem: ProviderProblemSchema.nullable(),

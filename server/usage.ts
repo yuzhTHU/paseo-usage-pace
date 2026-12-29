@@ -42,6 +42,7 @@ const WindowSchema = z.object({
 
 const ReportSchema = z.object({
   status: z.string(),
+  observedAt: z.string().nullish(),
   planLabel: z.string().nullish(),
   error: z.string().nullish(),
   problem: z.object({ kind: z.string() }).passthrough().nullish(),
@@ -53,8 +54,10 @@ const EntrySchema = z.object({
   sourceId: z.string(),
   sourceLabel: z.string().nullish(),
   icon: z.string().nullish(),
+  fetchedAt: z.string().nullish(),
+  successfulAt: z.string().nullish(),
   report: ReportSchema.nullish(),
-  lastSuccessful: z.object({ report: ReportSchema }).nullish(),
+  lastSuccessful: z.object({ fetchedAt: z.string().nullish(), report: ReportSchema }).nullish(),
 });
 const ListSchema = z.array(EntrySchema);
 
@@ -189,6 +192,7 @@ function toProvider(entry: z.infer<typeof EntrySchema>): ProviderUsage {
   if (current?.status === "available") {
     return {
       ...base,
+      readingAt: current.observedAt ?? entry.successfulAt ?? entry.fetchedAt,
       plan: current.planLabel ?? null,
       problem: null,
       showingLastReading: false,
@@ -199,6 +203,7 @@ function toProvider(entry: z.infer<typeof EntrySchema>): ProviderUsage {
   if (previous?.status === "available") {
     return {
       ...base,
+      readingAt: previous.observedAt ?? entry.lastSuccessful?.fetchedAt ?? entry.successfulAt,
       plan: previous.planLabel ?? null,
       problem,
       showingLastReading: true,

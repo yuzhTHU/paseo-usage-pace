@@ -25,8 +25,10 @@ A better usage meter for Paseo: remaining-usage bars for every provider with a p
 
 ## Install
 
+This fork requires Paseo 0.22.1 or later.
+
 ```bash
-paseo plugin install github:themattvision/paseo-usage-pace
+paseo plugin install github:yuzhTHU/paseo-usage-pace
 ```
 
 ## Languages

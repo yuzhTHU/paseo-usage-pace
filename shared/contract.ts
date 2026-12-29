@@ -1,5 +1,16 @@
 import { defineRpc } from "@getpaseo/plugin";
 import { z } from "zod";
+import { resetPostSchema } from "./tibo";
+
+export const tiboRpc = defineRpc({
+  name: "pace.tibo.latest",
+  input: z.object({ readEventId: z.string().optional() }),
+  output: z.object({
+    post: resetPostSchema.nullable(),
+    opened: z.boolean(),
+    offline: z.boolean(),
+  }),
+});
 
 // Finestra di consumo di un provider (Session, Weekly, 5-hour, ...). Il label arriva dalla fonte dati.
 export const UsageWindowSchema = z.object({

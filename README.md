@@ -1,5 +1,15 @@
 # Usage Pace
 
+## Tibo reset alerts
+
+Open the bell beside the meter (mobile: Plugins → Usage) for the reset estimate, post time and original link. Hover over the bell or reset countdown for the full date, device time zone and UTC offset. The Codex card shows the announcement separately from each account's normal renewal.
+
+The daemon checks [AIHOT](https://aihot.news/codex-reset) every ten minutes and fetches recent events when its revision changes. On failure it checks the explicit scheduled reset in [Codex Resets](https://codex-resets.com/). No model calls, X login or account data are required. See [AIHOT usage terms](https://aihot.news/agent?tab=api) before commercial use or redistribution.
+
+The bell shows the next active announcement by Tibo. Open it to see the source and time zone. Banked credits are marked separately. Unknown timing is shown for up to 24 hours. When offline, previously cached announcements expire on schedule. No active announcement means no bell. First sync is silent. The plugin stores schedules and notification keys in `~/.paseo/plugin-data/usage-pace/schedules.json`. Notification times use Beijing time. Set an empty `sidebar-only` file there to mute alerts on secondary hosts.
+
+## Usage meter
+
 A better usage meter for Paseo: remaining-usage bars for every provider with a pace marker, a countdown to renewal and a full usage screen.
 
 ![Usage Pace compared with the built-in meter](assets/usage-pace-comparison.png)

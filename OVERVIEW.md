@@ -29,6 +29,10 @@ English, Italian, Spanish, French, German, Portuguese, Japanese, Simplified Chin
 
 ## Known limits
 
+- The daemon checks [AIHOT](https://aihot.news/codex-reset) every ten minutes, with [Codex Resets](https://codex-resets.com/) as a backup. No usage details are sent. Only unexpired Tibo announcements appear in the bell and Codex card. Dates follow the device time zone.
+- For a secondary daemon, create an empty `~/.paseo/plugin-data/usage-pace/sidebar-only` file to keep the indicator and skip duplicate notifications.
+- An optional `tibo-direct` file in the same directory selects curl with a direct HTTPS connection to aihot.news and codex-resets.com for reset checks only.
+
 - The translations have not been reviewed by native speakers.
 - If the `paseo` command cannot be run, the plugin shows an error instead of usage data.
 

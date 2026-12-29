@@ -1,3 +1,6 @@
+import { fontSizeFor } from "./fontSize";
+import { Announcement, localTime } from "./Tibo";
+import { hoverText } from "./web";
 import type { PluginScreenProps } from "@getpaseo/plugin/client";
 import { useTranslation } from "@getpaseo/plugin/client";
 import { Icon, ScrollView } from "@getpaseo/plugin/client/ui";
@@ -154,7 +157,7 @@ function WindowBlock({
           style={{
             flex: 1,
             color: theme.colors.foreground,
-            fontSize: theme.fontSize?.base ?? 14,
+            fontSize: fontSizeFor(theme, "base"),
             lineHeight: 20,
             fontWeight: "500",
           }}
@@ -202,7 +205,8 @@ function WindowBlock({
           gap: 8,
         }}
       >
-        <Text style={{ color: theme.colors.foregroundMuted, fontSize: 12, lineHeight: 16 }}>
+        <Text ref={hoverText(win.resetsAt ? localTime(Date.parse(win.resetsAt), locale) : "")}
+          style={{ color: theme.colors.foregroundMuted, fontSize: 12, lineHeight: 16 }}>
           {resetLine}
         </Text>
         {paceText && paceTone ? (
@@ -331,6 +335,9 @@ function ProviderCard({
           <Icon name="RefreshCw" size={14} color={theme.colors.foregroundMuted} />
         </Pressable>
       </View>
+      {/^(codex|openai)(:|$)/i.test(provider.id) || /^codex\b/i.test(provider.name) ? (
+        <Announcement theme={theme} now={now} />
+      ) : null}
       {provider.problem ? (
         <View
           style={{

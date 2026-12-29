@@ -1,5 +1,11 @@
 import { Platform } from "react-native";
 
+export function hoverText(label: string) {
+  return (node: unknown) => {
+    if (Platform.OS === "web") (node as DomElement | null)?.setAttribute?.("title", label);
+  };
+}
+
 // SOLO WEB (app desktop e browser): dipinge l'INTERA pillola con un mesh gradient animato.
 // L'API dei plugin fino a Paseo 0.19.1 lascia disegnare solo l'icona 16x16, quindi qui si risale
 // dal nodo della nostra icona al pulsante che la contiene e gli si aggiunge un fondo. Dipende dal

@@ -1,11 +1,14 @@
 import type { PluginSidebarItemProps } from "@getpaseo/plugin/client";
 import { useTranslation } from "@getpaseo/plugin/client";
-import { Icon } from "@getpaseo/plugin/client/ui";
+import { Icon, SidebarRow } from "@getpaseo/plugin/client/ui";
 import { useState } from "react";
 import { Pressable, Text, View } from "react-native";
+import { TiboBell, localTime } from "./Tibo";
+import { hoverText } from "./web";
 import { formatRemaining, paceFor } from "../shared/pace";
 import { messages } from "./i18n";
 import { PaceBar } from "./PaceBar";
+import { fontSizeFor } from "./fontSize";
 import {
   pickFooterWindow,
   useNow,
@@ -40,7 +43,21 @@ function formatResetClock(resetsAt: string, durationSec: number | null, locale: 
   return `${day} ${time}`;
 }
 
-function RitmoFooterItem({ theme, layout, openScreen }: PluginSidebarItemProps) {
+export function RitmoMobileItem({ theme, openScreen, openPopover, currentScreen }: PluginSidebarItemProps) {
+  const { locale } = useTranslation(messages);
+  const now = useNow();
+  return (
+    <SidebarRow
+      icon="Gauge"
+      label={locale?.startsWith("zh") ? "用量详情" : "Usage"}
+      active={currentScreen?.screenId === "ritmo"}
+      onPress={() => openScreen({ screenId: "ritmo" })}
+      trailing={<TiboBell theme={theme} now={now} openPopover={openPopover} mobile />}
+    />
+  );
+}
+
+function RitmoFooterItem({ theme, layout, openScreen, openPopover }: PluginSidebarItemProps) {
   const { t, locale } = useTranslation(messages);
   const usage = useRitmoUsage();
   const { config } = useRitmoConfig();
@@ -70,7 +87,7 @@ function RitmoFooterItem({ theme, layout, openScreen }: PluginSidebarItemProps) 
     } else detail = formatRemaining(win.resetsAt, now);
   }
 
-  const labelFontSize = theme.fontSize?.sm ?? 12;
+  const labelFontSize = fontSizeFor(theme, "sm");
   const detailFontSize = Math.max(11, labelFontSize - 1);
 
   return (
@@ -129,10 +146,12 @@ function RitmoFooterItem({ theme, layout, openScreen }: PluginSidebarItemProps) 
           >
             {remainingLabel}
           </Text>
+          <TiboBell theme={theme} now={now} openPopover={openPopover} />
         </View>
         {detail ? (
           <Pressable
             accessibilityRole="button"
+            ref={hoverText(win?.resetsAt ? localTime(Date.parse(win.resetsAt), locale) : "")}
             accessibilityLabel={showClock ? t("footer.showRemaining") : t("footer.showClock")}
             hitSlop={6}
             onPress={(event) => {

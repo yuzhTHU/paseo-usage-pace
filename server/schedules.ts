@@ -28,8 +28,10 @@ export function primarySchedules(raw: unknown, now: number) {
   const posts: ResetPost[] = [];
   for (const event of events) {
     const { presentation, schedule, type } = event;
-    if (event.status !== "announced" || presentation.expired ||
-        ["completed", "received", "mostly"].includes(presentation.phase) ||
+    const completed = type === "direct_reset" && !!schedule &&
+      ["completed", "received"].includes(presentation.phase);
+    if (presentation.expired || (!completed && (event.status !== "announced" ||
+        ["completed", "received", "mostly"].includes(presentation.phase))) ||
         !["direct_reset", "reset_credit"].includes(type)) continue;
     const sources = event.posts.filter(p => p.author === "thsottiaux" &&
       /^\d{15,20}$/.test(p.id) && p.url === postUrl(p.id));
@@ -40,6 +42,7 @@ export function primarySchedules(raw: unknown, now: number) {
     if (until <= now || post.publishedAt > now + 60_000) continue;
     posts.push({
       source: "AIHOT", eventId: event.id, id: post.id, at: post.publishedAt,
+      completed,
       quote: excerpt(post.originalText?.trim() || post.fullOriginalText),
       banked: type === "reset_credit", inferred: presentation.timeInferred ?? false,
       precision: schedule?.precision ?? "unknown", start: schedule?.from ?? null, until,

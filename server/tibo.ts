@@ -36,6 +36,7 @@ async function request(url: string, signal: AbortSignal, direct: boolean): Promi
 
 function active(posts: ResetPost[], now: number) {
   return posts.filter(p => p.until > now).sort((a, b) =>
+    Number(!!a.completed) - Number(!!b.completed) ||
     Number(a.precision === "unknown") - Number(b.precision === "unknown") || a.until - b.until);
 }
 
@@ -98,7 +99,7 @@ export function watchTibo(notifications: PluginServerContext["notifications"], d
       const silent = !cache || existsSync(join(dir, "sidebar-only"));
       for (const post of active(posts, Date.now())) {
         const { key, alias, other } = identities(post);
-        if (!silent && !seen.has(key) && !seen.has(other)) {
+        if (!post.completed && !silent && !seen.has(key) && !seen.has(other)) {
           const result = await notifications.send({
             title: post.banked ? "Tibo · 重置卡发放预告" : "Tibo · 额度重置预告",
             body: (post.precision === "unknown" ? "" : "北京时间 · ") +

@@ -351,7 +351,7 @@ function ProviderCard({
         </Pressable>
       </View>
       {/^(codex|openai)(:|$)/i.test(provider.id) || /^codex\b/i.test(provider.name) ? (
-        <Announcement theme={theme} now={now} />
+        <Announcement theme={theme} now={now} provider={provider} />
       ) : null}
       {provider.problem ? (
         <View

@@ -7,6 +7,7 @@ export const resetPostSchema = z.object({
   at: z.number().positive(),
   source: z.enum(["AIHOT", "Codex Resets"]),
   banked: z.boolean(),
+  completed: z.boolean().optional(),
   inferred: z.boolean(),
   precision: z.enum(["deadline", "exact", "approximate", "window", "date", "unknown"]),
   start: z.number().nullable(),

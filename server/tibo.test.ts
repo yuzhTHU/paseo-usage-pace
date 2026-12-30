@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { watchTibo } from "./tibo.ts";
 import { estimateReset } from "./estimate.ts";
 import { beijingTime, postUrl } from "../shared/tibo.ts";
-import { announcementTime, endpoint, quoteParts } from "../client/announcementTime.ts";
+import { announcementTime, endpoint, quoteParts, weeklyResetInWindow } from "../client/announcementTime.ts";
 
 const id = "2136995950824673692";
 
@@ -76,6 +76,29 @@ const event = {
 };
 const status = { schemaVersion: 1, product: "codex", revision: "v1" };
 const feed = { ...status, monitor: { status: "healthy" }, events: [event] };
+
+test("only a new Codex week within the announced range counts", () => {
+  const post = { ...primarySchedules(feed, now).posts[0]!, precision: "date" as const, start: now + 1000 };
+  const week = 604800;
+  const window = { id: "weekly", label: "Weekly", durationSec: week, usedPct: 2, remainingPct: 98,
+    resetsAt: new Date(now + 2000 + week * 1000).toISOString() };
+  const provider = { id: "codex", name: "Codex", windows: [window], iconSvg: null, problem: null,
+    plan: null, showingLastReading: false };
+  assert.ok(weeklyResetInWindow(post, provider, now + 3000));
+  assert.ok(!weeklyResetInWindow(post, provider, now + 1500));
+  assert.ok(!weeklyResetInWindow({ ...post, banked: true }, provider, now + 3000));
+  assert.ok(!weeklyResetInWindow({ ...post, start: now + 2500 }, provider, now + 3000));
+  assert.ok(!weeklyResetInWindow(post, { ...provider, id: "other", name: "Other" }, now + 3000));
+  assert.ok(!weeklyResetInWindow(post, { ...provider, windows: [{ ...window, durationSec: 18000,
+    resetsAt: new Date(now + 2000 + 18000000).toISOString() }] }, now + 3000));
+});
+
+test("retain explicit completion until the schedule expires", () => {
+  const done = { ...event, status: "confirmed", presentation: { ...event.presentation, phase: "completed" } };
+  const input = { ...feed, events: [done] };
+  assert.equal(primarySchedules(input, now).posts[0]?.completed, true);
+  assert.equal(primarySchedules(input, Date.parse(future)).posts.length, 0);
+});
 const scheduled = {
   id, status: "scheduled", reset_type: "regular", announced_at: new Date(now).toISOString(),
   scheduled_for: future, source: { author: "thsottiaux", type: "x_post", url: postUrl(id) },

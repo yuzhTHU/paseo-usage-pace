@@ -1,5 +1,19 @@
 import { formatRemaining } from "../shared/pace.ts";
 import type { ResetPost } from "../shared/tibo.ts";
+import type { ProviderUsage } from "../shared/contract";
+
+export function weeklyResetInWindow(post: ResetPost, provider: ProviderUsage, now: number) {
+  if (post.banked || post.start == null || now >= post.until ||
+      (post.precision !== "date" && post.precision !== "window")) return false;
+  if (!/^(codex|openai)(:|$)/i.test(provider.id) && !/^codex\b/i.test(provider.name)) return false;
+  const from = Math.max(post.start, post.at);
+  // The weekly cycle remains identifiable after usage has resumed.
+  return provider.windows.some(w => {
+    if (w.durationSec !== 7 * 86400 || !w.resetsAt) return false;
+    const started = Date.parse(w.resetsAt) - w.durationSec * 1000;
+    return started >= from && started <= now;
+  });
+}
 
 const pad = (n: number) => String(n).padStart(2, "0");
 

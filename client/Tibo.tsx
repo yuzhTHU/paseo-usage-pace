@@ -3,13 +3,13 @@ import { Icon } from "@getpaseo/plugin/client/ui";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Pressable, Text, View } from "react-native";
-import { tiboRpc } from "../shared/contract";
+import { tiboRpc, type ProviderUsage } from "../shared/contract";
 import { postUrl, scheduleText } from "../shared/tibo";
 import { messages } from "./i18n";
 import { fontSizeFor } from "./fontSize";
-import { useNow } from "./useRitmo";
+import { useNow, useRitmoUsage } from "./useRitmo";
 import { hoverText } from "./web";
-import { announcementTime, endpoint, quoteParts, shortClock } from "./announcementTime";
+import { announcementTime, endpoint, quoteParts, shortClock, weeklyResetInWindow } from "./announcementTime";
 
 export function localTime(at: number, locale: string) {
   const date = new Date(at);
@@ -25,7 +25,8 @@ export function localTime(at: number, locale: string) {
 
 const announcementKey = ["usage-pace", "tibo"] as const;
 
-function useAnnouncement(now: number) {
+function useAnnouncement(now: number, provider?: ProviderUsage) {
+  const usage = useRitmoUsage();
   const { locale } = useTranslation(messages);
   const zh = locale.startsWith("zh");
   const read = useRpc(tiboRpc);
@@ -36,7 +37,9 @@ function useAnnouncement(now: number) {
   const post = data?.post && data.post.until > now ? data.post : null;
   const offline = isError || data?.offline;
   const range = post?.precision === "date" || post?.precision === "window";
-  const label = post?.banked
+  const completed = !!post && !post.banked && (post.completed ||
+    (provider ? [provider] : usage.data?.providers ?? []).some(p => weeklyResetInWindow(post, p, now)));
+  const label = completed ? (zh ? "重置已完成" : "Reset complete") : post?.banked
     ? (range ? (zh ? "重置卡发放窗口" : "Banked reset window") : (zh ? "预计发放重置卡" : "Banked reset"))
     : (range ? (zh ? "预计重置窗口" : "Reset window") : (zh ? "预计重置" : "Estimated reset"));
   const when = post ? scheduleText(post, at => localTime(at, locale), zh) : "";
@@ -48,7 +51,7 @@ function useAnnouncement(now: number) {
   const posted = post ? (zh ? "发帖于 " : "Posted ") + localTime(post.at, locale) : "";
   const timing = post && announcementTime(post, now, zh);
   const hint = [`Tibo  ${label}`, when, status, posted].filter(Boolean).join("\n");
-  return { zh, post, label, timing, status, hint, offline, opened: data?.opened };
+  return { zh, post, label, completed, timing, status, hint, offline, opened: data?.opened };
 }
 
 type Theme = PluginSidebarItemProps["theme"];
@@ -61,13 +64,13 @@ function AnnouncementPopover({ theme }: PluginPopoverProps) {
 export function TiboBell({ theme, now, openPopover, mobile }: Pick<PluginSidebarItemProps, "theme" | "openPopover"> & {
   now: number; mobile?: boolean;
 }) {
-  const { hint, post, offline, opened } = useAnnouncement(now);
+  const { hint, post, offline, opened, completed } = useAnnouncement(now);
   const markRead = useRpc(tiboRpc);
   const queries = useQueryClient();
   const [lastOpened, setLastOpened] = useState<string | null>(null);
   if (!post) return null;
   const size = mobile ? 44 : 24;
-  const highlight = !offline && !opened && lastOpened !== post.eventId;
+  const highlight = !completed && !offline && !opened && lastOpened !== post.eventId;
   const tip = hint;
   return (
     <Pressable
@@ -126,8 +129,8 @@ function WindowTimes({ start, end, now, zh, theme }: {
   );
 }
 
-export function Announcement({ theme, now, expanded }: { theme: Theme; now: number; expanded?: boolean }) {
-  const { post, zh, label, timing, status, hint, offline } = useAnnouncement(now);
+export function Announcement({ theme, now, expanded, provider }: { theme: Theme; now: number; expanded?: boolean; provider?: ProviderUsage }) {
+  const { post, zh, label, completed, timing, status, hint, offline } = useAnnouncement(now, provider);
   const muted = theme.colors.foregroundMuted;
   const sm = fontSizeFor(theme, "sm");
   const caption = expanded ? Math.max(11, sm - 1) : sm;
@@ -146,11 +149,15 @@ export function Announcement({ theme, now, expanded }: { theme: Theme; now: numb
       })}
     >
       <View style={{ flexDirection: "row", alignItems: "center", gap: 7 }}>
-        <Icon name="Bell" size={14} color={offline ? muted : theme.colors.statusSuccess} />
-        <Text style={{ fontSize: sm, color: muted, flex: 1 }}>{label}</Text>
+        <Icon name={completed ? "Check" : "Bell"} size={14} color={offline && !completed ? muted : theme.colors.statusSuccess} />
+        <Text style={{ fontSize: sm, color: completed ? theme.colors.statusSuccess : muted, flex: 1 }}>{label}</Text>
         <Text style={{ fontSize: sm, color: muted }}>{timing.zone}</Text>
       </View>
-      {timing.interval && post.start != null ? (
+      {completed ? (
+        timing.interval || timing.clock ? <Text style={{ color: muted, fontSize: sm }}>
+          {zh ? "原预计 " : "Originally expected "}{timing.interval || timing.clock}
+        </Text> : null
+      ) : timing.interval && post.start != null ? (
         <View style={{ width: "100%", maxWidth: 320 }}>
           <WindowTimes start={post.start} end={post.until} now={now} zh={zh} theme={theme} />
         </View>

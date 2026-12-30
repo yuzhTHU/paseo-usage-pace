@@ -28,8 +28,12 @@ export function quotaPlan(week: UsageWindow, round: UsageWindow, now: number, ra
   const available = Math.max(0, Math.ceil((end - next) / ROUND));
   const slack = end - (required ? next + (required - 1) * ROUND : 0);
   const left = Math.max(0, remaining - (available + current) * ratio);
-  const ticks = Array.from({ length: Math.min(20, Math.ceil(need) - 1) },
-    (_, i) => remaining - (i + 1) * ratio).filter(x => x > 0.2);
+  // The rightmost segment is what remains of this round. Skip an empty round.
+  const firstBoundary = remaining - (current > 0 ? current : 1) * ratio;
+  const ticks: number[] = [];
+  for (let x = firstBoundary; x > 0.2 && ticks.length < 20; x -= ratio) {
+    ticks.push(x);
+  }
   return { need, required, available, slack, left, ticks };
 }
 

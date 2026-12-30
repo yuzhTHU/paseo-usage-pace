@@ -495,7 +495,7 @@ export const messages = defineTranslations({
         pinShow: "在底部栏显示 {{label}}",
       },
       explain: {
-        bar: "深线标记均匀用量。周额度每格代表一轮 5h，左端橙段表示预计会浪费的额度。",
+        bar: "深线标记均匀用量。周条从右往左看，最右段为本轮余量，每个完整格代表一轮 5h，橙段为预计浪费的额度。",
         pin: "点图钉固定到侧边栏",
         pinNow: "侧边栏已固定 {{provider}} · {{window}}",
       },

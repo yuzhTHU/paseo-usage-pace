@@ -43,9 +43,10 @@ interface PaceBarProps {
   elapsedPct: number | null;
   theme: Theme;
   height?: number;
+  quota?: { ticks: number[]; left: number };
 }
 
-function PaceBar({ usedPct, elapsedPct, theme, height = 6 }: PaceBarProps) {
+function PaceBar({ usedPct, elapsedPct, theme, height = 6, quota }: PaceBarProps) {
   const remaining = 100 - Math.min(100, Math.max(0, usedPct));
   const hasPace = elapsedPct !== null;
   const paceRemaining = hasPace ? 100 - (elapsedPct as number) : 0;
@@ -96,6 +97,15 @@ function PaceBar({ usedPct, elapsedPct, theme, height = 6 }: PaceBarProps) {
             backgroundColor: color,
           }}
         />
+        {quota && quota.left > 0.01 ? (
+          <View style={{ position: "absolute", left: 0, width: `${quota.left}%`, height,
+            backgroundColor: theme.colors.statusWarning, borderTopLeftRadius: height / 2,
+            borderBottomLeftRadius: height / 2, borderRightWidth: 1.5, borderRightColor: theme.colors.surface1 }} />
+        ) : null}
+        {quota?.ticks.map(x => (
+          <View key={x} style={{ position: "absolute", left: `${x}%`, width: 2, height,
+            backgroundColor: theme.colors.surface1 }} />
+        ))}
       </View>
       {hasPace ? (
         <View

@@ -7,6 +7,7 @@
 // Il server non produce testo per l'utente: restituisce codici (RitmoError.code, ProviderUsage.problem).
 // I message sono solo inglese tecnico di ripiego per i log.
 import { execFile } from "node:child_process";
+import { annotate } from "./quota";
 import { homedir } from "node:os";
 import { delimiter, join } from "node:path";
 import { paseoCommands, type PaseoCommand } from "./command";
@@ -164,7 +165,7 @@ function toWindows(list: z.infer<typeof WindowSchema>[] | null | undefined): Usa
   return (list ?? []).map((w) => ({
     id: w.id,
     label: w.label,
-    usedPct: w.usedPct ?? null,
+    usedPct: w.usedPct ?? (w.remainingPct == null ? null : 100 - w.remainingPct),
     remainingPct: w.remainingPct ?? null,
     resetsAt: w.resetsAt ?? null,
     durationSec: windowDurationSec(w),
@@ -264,6 +265,7 @@ async function loadUsage(refresh: boolean): Promise<RitmoUsage> {
     stale: false,
     error: null,
   };
+  annotate(result.providers);
   lastGood = result;
   return result;
 }

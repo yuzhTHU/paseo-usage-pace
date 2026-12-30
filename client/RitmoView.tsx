@@ -4,7 +4,7 @@ import { hoverText } from "./web";
 import type { PluginScreenProps } from "@getpaseo/plugin/client";
 import { useTranslation } from "@getpaseo/plugin/client";
 import { Icon, ScrollView } from "@getpaseo/plugin/client/ui";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { Pressable, Text, View } from "react-native";
 import type {
   ProviderProblem,
@@ -15,6 +15,8 @@ import type {
 import { formatRemaining, paceColor, paceFor } from "../shared/pace";
 import { messages } from "./i18n";
 import { PaceBar, softenPaceColor } from "./PaceBar";
+import { pairFor } from "../shared/quota";
+import { quotaView, type QuotaControls } from "./Quota";
 import {
   pickFooterWindow,
   useNow,
@@ -103,6 +105,8 @@ function PinButton({
 }
 
 function WindowBlock({
+  quota,
+  bar,
   win,
   now,
   theme,
@@ -111,6 +115,8 @@ function WindowBlock({
   showDivider,
 }: {
   win: UsageWindow;
+  quota?: ReturnType<typeof quotaView>;
+  bar?: NonNullable<ReturnType<typeof quotaView>>["bar"];
   now: number;
   theme: Theme;
   pinned: boolean;
@@ -118,6 +124,7 @@ function WindowBlock({
   showDivider: boolean;
 }) {
   const { t, locale } = useTranslation(messages);
+  const zh = locale.startsWith("zh");
   const used = win.usedPct === null ? null : Math.max(0, win.usedPct);
   const pace = used === null ? null : paceFor(used, win.durationSec ?? 0, win.resetsAt, now);
   const resetLine = win.resetsAt
@@ -138,6 +145,11 @@ function WindowBlock({
             elapsed: Math.round(pace.elapsedPct),
           })
       : null;
+  const [compact, setCompact] = useState(false);
+  const remaining = win.resetsAt ? formatRemaining(win.resetsAt, now) : "";
+  const shortReset = !zh || !remaining ? resetLine : remaining === "0m" ? "即将重置"
+    : remaining.replace(/ 0[hm]$/, "").replace(" ", "").replace("d", "天")
+        .replace("h", "小时").replace("m", "分钟") + "后重置";
   const paceTone = pace && pace.diffPct !== null ? softenPaceColor(paceColor(pace.diffPct)) : null;
 
   return (
@@ -162,7 +174,7 @@ function WindowBlock({
             fontWeight: "500",
           }}
         >
-          {win.label}
+          {zh ? win.label.replace(/\bWeekly$/i, "每周") : win.label}
         </Text>
         <Text
           style={{
@@ -190,6 +202,7 @@ function WindowBlock({
       </View>
       <View style={{ flexDirection: "row" }}>
         <PaceBar
+          quota={bar}
           usedPct={used ?? 0}
           elapsedPct={pace?.elapsedPct ?? null}
           theme={theme}
@@ -197,6 +210,7 @@ function WindowBlock({
         />
       </View>
       <View
+        onLayout={quota ? e => setCompact(e.nativeEvent.layout.width < (zh ? 490 : 680)) : undefined}
         style={{
           flexDirection: "row",
           flexWrap: "wrap",
@@ -206,11 +220,14 @@ function WindowBlock({
         }}
       >
         <Text ref={hoverText(win.resetsAt ? localTime(Date.parse(win.resetsAt), locale) : "")}
-          style={{ color: theme.colors.foregroundMuted, fontSize: 12, lineHeight: 16 }}>
-          {resetLine}
+          style={{ color: theme.colors.foregroundMuted, fontSize: 12, lineHeight: 16,
+            flex: quota && !compact ? 1 : undefined }}>
+          {shortReset}
         </Text>
+        {!compact && quota?.line}
         {paceText && paceTone ? (
-          <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 6,
+            flex: quota && !compact ? 1 : undefined, justifyContent: "flex-end" }}>
             <View
               style={{
                 width: 6,
@@ -228,19 +245,28 @@ function WindowBlock({
                 fontVariant: ["tabular-nums"],
               }}
             >
-              {paceText}
+              {zh ? paceText.split("（")[0] : paceText}
             </Text>
           </View>
         ) : null}
       </View>
+      {compact && quota?.line}
+      {quota?.details}
     </View>
   );
 }
 
 function ReadingAge({ readingAt }: { readingAt: string }) {
+  const { locale } = useTranslation(messages);
   const now = useNow(1_000);
   const seconds = Math.floor((now - Date.parse(readingAt)) / 1_000);
   if (!Number.isFinite(seconds) || seconds < -1) return <>&mdash;</>;
+  if (locale.startsWith("zh")) {
+    if (seconds < 60) return <>刚刚</>;
+    if (seconds < 3600) return <>{Math.floor(seconds / 60)} 分钟前</>;
+    if (seconds < 86400) return <>{Math.floor(seconds / 3600)} 小时前</>;
+    return <>{Math.floor(seconds / 86400)} 天前</>;
+  }
   if (seconds < 60) return <>{Math.max(0, seconds)}s ago</>;
   if (seconds < 3600) return <>{Math.floor(seconds / 60)}min ago</>;
   if (seconds < 86400) return <>{Math.floor(seconds / 3600)}h ago</>;
@@ -264,7 +290,21 @@ function ProviderCard({
   onRefresh: () => void;
   refreshing: boolean;
 }) {
-  const { t } = useTranslation(messages);
+  const { t, locale } = useTranslation(messages);
+  const [controls, setControls] = useState<Record<string, QuotaControls>>({});
+  const trial = /codex|openai/i.test(provider.name) && /plus/i.test(provider.plan ?? "") ? 16 : 25;
+  const rounds = new Map<string, ReturnType<typeof quotaView>>();
+  const weeks = new Map<string, ReturnType<typeof quotaView>>();
+  for (const week of provider.windows) {
+    // Cached readings remain usable until either reset, checked by quotaPlan.
+    const round = pairFor(week, provider.windows);
+    if (!round) continue;
+    const id = week.id;
+    const view = quotaView(week, round, trial, now, locale, theme, controls[id] ?? {}, patch =>
+      setControls(prev => ({ ...prev, [id]: { ...prev[id], ...patch } })));
+    rounds.set(round.id, view);
+    weeks.set(id, view);
+  }
   return (
     <View
       style={{
@@ -377,6 +417,8 @@ function ProviderCard({
       ) : (
         provider.windows.map((win, index) => (
           <WindowBlock
+            quota={rounds.get(win.id)}
+            bar={weeks.get(win.id)?.bar}
             key={win.id}
             win={win}
             now={now}

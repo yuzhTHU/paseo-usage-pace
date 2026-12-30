@@ -14,6 +14,9 @@ export const tiboRpc = defineRpc({
 
 // Finestra di consumo di un provider (Session, Weekly, 5-hour, ...). Il label arriva dalla fonte dati.
 export const UsageWindowSchema = z.object({
+  quota: z.object({
+    median: z.number().positive(), low: z.number().positive(), high: z.number().positive(), stable: z.boolean(),
+  }).optional(),
   id: z.string(),
   label: z.string(),
   usedPct: z.number().nullable(),

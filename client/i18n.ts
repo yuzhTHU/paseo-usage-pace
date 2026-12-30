@@ -488,16 +488,16 @@ export const messages = defineTranslations({
       card: {
         noWindows: "此账户没有可用的用量限制。",
         resetIn: "{{remaining}}后重置 · {{clock}}",
-        resetUnknown: "重置时间不可用",
+        resetUnknown: "重置时间未知",
         aheadOfPace: "领先节奏 {{percent}}%（已过时间 {{elapsed}}%）",
         behindPace: "超出节奏 {{percent}}%（已过时间 {{elapsed}}%）",
         pinShown: "{{label}} 显示在底部栏",
         pinShow: "在底部栏显示 {{label}}",
       },
       explain: {
-        bar: "进度条从满格开始，随着使用而减少。刻度线表示如果均匀使用，在此时间点进度条应该在的位置。绿色表示有余量，黄色表示接近刻度线，红色表示低于刻度线，浅色部分就是差额。",
-        pin: "点击某个时段的图钉，即可将其显示在侧边栏底部的栏中。",
-        pinNow: "点击某个时段的图钉，即可将其显示在侧边栏底部的栏中（当前：{{provider}} {{window}}）。",
+        bar: "深线标记均匀用量。周额度每格代表一轮 5h，左端橙段表示预计会浪费的额度。",
+        pin: "点图钉固定到侧边栏",
+        pinNow: "侧边栏已固定 {{provider}} · {{window}}",
       },
       state: {
         loadingTitle: "正在读取用量限制",

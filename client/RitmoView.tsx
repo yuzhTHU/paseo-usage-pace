@@ -16,7 +16,7 @@ import { formatRemaining, paceColor, paceFor } from "../shared/pace";
 import { messages } from "./i18n";
 import { PaceBar, softenPaceColor } from "./PaceBar";
 import { pairFor } from "../shared/quota";
-import { quotaView, type QuotaControls } from "./Quota";
+import { quotaView } from "./Quota";
 import {
   pickFooterWindow,
   useNow,
@@ -146,6 +146,8 @@ function WindowBlock({
           })
       : null;
   const [compact, setCompact] = useState(false);
+  const [expanded, setExpanded] = useState(false);
+  const quotaLine = quota?.line(compact, expanded, () => setExpanded(value => !value));
   const remaining = win.resetsAt ? formatRemaining(win.resetsAt, now) : "";
   const shortReset = !zh || !remaining ? resetLine : remaining === "0m" ? "即将重置"
     : remaining.replace(/ 0[hm]$/, "").replace(" ", "").replace("d", "天")
@@ -224,7 +226,7 @@ function WindowBlock({
             flex: quota && !compact ? 1 : undefined }}>
           {shortReset}
         </Text>
-        {!compact && quota?.line}
+        {!compact && quotaLine}
         {paceText && paceTone ? (
           <View style={{ flexDirection: "row", alignItems: "center", gap: 6,
             flex: quota && !compact ? 1 : undefined, justifyContent: "flex-end" }}>
@@ -250,8 +252,8 @@ function WindowBlock({
           </View>
         ) : null}
       </View>
-      {compact && quota?.line}
-      {quota?.details}
+      {compact && quotaLine}
+      {expanded && quota?.details()}
     </View>
   );
 }
@@ -291,7 +293,8 @@ function ProviderCard({
   refreshing: boolean;
 }) {
   const { t, locale } = useTranslation(messages);
-  const [controls, setControls] = useState<Record<string, QuotaControls>>({});
+  const [ratios, setRatios] = useState<Record<string, number | undefined>>({});
+  const adjust = (id: string) => (value?: number) => setRatios(prev => ({ ...prev, [id]: value }));
   const trial = /codex|openai/i.test(provider.name) && /plus/i.test(provider.plan ?? "") ? 16 : 25;
   const rounds = new Map<string, ReturnType<typeof quotaView>>();
   const weeks = new Map<string, ReturnType<typeof quotaView>>();
@@ -300,8 +303,7 @@ function ProviderCard({
     const round = pairFor(week, provider.windows);
     if (!round) continue;
     const id = week.id;
-    const view = quotaView(week, round, trial, now, locale, theme, controls[id] ?? {}, patch =>
-      setControls(prev => ({ ...prev, [id]: { ...prev[id], ...patch } })));
+    const view = quotaView(week, round, trial, now, locale, theme, ratios[id], adjust(id));
     rounds.set(round.id, view);
     weeks.set(id, view);
   }

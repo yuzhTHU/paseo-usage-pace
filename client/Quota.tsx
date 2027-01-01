@@ -1,4 +1,5 @@
 import type { PluginScreenProps } from "@getpaseo/plugin/client";
+import { Icon } from "@getpaseo/plugin/client/ui";
 import { Pressable, Text, View } from "react-native";
 import type { UsageWindow } from "../shared/contract";
 import { quotaPlan } from "../shared/quota";
@@ -6,12 +7,9 @@ import { formatRemaining } from "../shared/pace";
 
 const fmt = (n: number) => +n.toFixed(1) || "<0.1";
 
-export type QuotaControls = { open?: boolean; manual?: number };
-
 export function quotaView(week: UsageWindow, round: UsageWindow, trial: number,
   now: number, locale: string, theme: PluginScreenProps["theme"],
-  { open = false, manual }: QuotaControls, update: (patch: QuotaControls) => void) {
-  const setManual = (value?: number) => update({ manual: value });
+  manual: number | undefined, setManual: (value?: number) => void) {
   const measured = week.quota;
   const ratio = manual ?? (measured?.stable ? measured.median : trial);
   const plan = quotaPlan(week, round, now, ratio);
@@ -44,26 +42,37 @@ export function quotaView(week: UsageWindow, round: UsageWindow, trial: number,
   );
   return {
     bar: variable ? undefined : plan,
-    line: (
+    line: (compact: boolean, open: boolean, toggle: () => void) => compact ? (
+      <Text accessibilityRole="button" accessibilityState={{ expanded: open }} onPress={toggle}
+        style={{ ...small, alignSelf: "stretch", textAlign: "center", paddingVertical: 13,
+          backgroundColor: open ? surface2 : "transparent", borderRadius: 6 }}>
+        {zh ? `约 ${count} 轮用完周额度` : `≈ ${count} × 5h to use weekly quota`}
+        {!variable && <Text style={{ color: tone, fontWeight: "500" }}>  {outcome}</Text>}
+        {open ? (zh ? "  收起 ▴" : "  Hide ▴") : (zh ? "  详情 ▾" : "  Details ▾")}
+      </Text>
+    ) : (
       <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }} hitSlop={4}
-        onPress={() => update({ open: !open })}
-        style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 6,
+        onPress={toggle}
+        style={({ pressed }) => ({ justifyContent: "center", minHeight: 24,
           alignSelf: "center", maxWidth: "100%", borderRadius: 6, paddingHorizontal: 4,
           backgroundColor: pressed || open ? surface2 : "transparent" })}>
-        <Text style={{ ...small, flexShrink: 1 }}>
-          {zh ? "约 " : "≈ "}
-          <Text style={{ color: foreground, fontWeight: "600", fontVariant: ["tabular-nums"] }}>
-            {count}{zh ? " 轮" : " × 5h"}
+        <View pointerEvents="none" style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6 }}>
+          <Text style={{ ...small, flexShrink: 1 }}>
+            {zh ? "约 " : "≈ "}
+            <Text style={{ color: foreground, fontWeight: "600", fontVariant: ["tabular-nums"] }}>
+              {count}{zh ? " 轮" : " × 5h"}
+            </Text>
+            {zh ? "用完周额度" : " to use weekly quota"}
           </Text>
-          {zh ? "用完周额度" : " to use weekly quota"}
-        </Text>
-        {!variable && <View style={{ borderRadius: 10, overflow: "hidden", paddingHorizontal: 7, paddingVertical: 1 }}>
-          <View style={{ position: "absolute", inset: 0, backgroundColor: tone, opacity: 0.1 }} />
-          <Text style={{ ...small, color: tone, fontWeight: "500" }}>{outcome}</Text>
-        </View>}
+          {!variable && <View style={{ borderRadius: 10, overflow: "hidden", paddingHorizontal: 7, paddingVertical: 1 }}>
+            <View style={{ position: "absolute", inset: 0, backgroundColor: tone, opacity: 0.1 }} />
+            <Text style={{ ...small, color: tone, fontWeight: "500" }}>{outcome}</Text>
+          </View>}
+          <Icon name={open ? "ChevronUp" : "ChevronDown"} size={14} color={foregroundMuted} />
+        </View>
       </Pressable>
     ),
-    details: open && (
+    details: () => (
       <View style={{ gap: 8, padding: 12, borderRadius: 10, backgroundColor: surface2 }}>
         {!variable && <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center",
           justifyContent: "space-between", gap: 6 }}>
